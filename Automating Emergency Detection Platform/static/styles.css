@@ -1,0 +1,59 @@
+body
+{
+    margin-top: 50px;
+    background: blanchedalmond;
+    background: linear-gradient(0deg, blanchedalmond 25%, red 81%);
+    text-align: center;
+    height: 120vh;
+    width: 100vw;
+}
+h1,h2
+{
+    font-size: 5.5vmin;
+    color: whitesmoke;
+    font-family: 'Times New Roman', Times, serif, Times, serif;
+    margin-top: 5.5vmin;
+}
+button, input, select
+{
+    margin-top: 27px;
+    height: 10vmin;
+    width: 30vmin;
+    border-radius: 1rem;
+    border: none;
+    box-shadow: 0 0 1rem black;
+    font-size: 3.2vmin;
+    font-weight: bold;
+    color: royalblue;
+    transition: all 0.8s ease;
+    background-color: aliceblue;
+    margin-bottom: 20px;
+    vertical-align: middle;
+}
+button:hover
+{
+    background-color: royalblue;
+    color: aliceblue;
+}
+input:hover
+{
+    background-color: royalblue;
+    color: aliceblue;
+}
+textarea
+{
+    padding-top: 10px;
+    padding-left: 10px;
+    border-radius: 20px;
+    width: 70vmin;
+}
+h4, button
+{
+    font-size: 3.0vmin;
+    align-items: center;
+}
+select
+{
+    text-align: center;
+    margin-right: 20px;
+}

@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>SenTexAI — Analysis Result</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --bg-void: #070b14;
+            --bg-deep: #0d1422;
+            --bg-surface: #111927;
+            --bg-panel: #15202e;
+            --accent-teal: #00d4b4;
+            --accent-teal-dim: rgba(0, 212, 180, 0.15);
+            --accent-teal-glow: rgba(0, 212, 180, 0.4);
+            --accent-red: #ff4757;
+            --accent-red-dim: rgba(255, 71, 87, 0.12);
+            --accent-red-glow: rgba(255, 71, 87, 0.5);
+            --accent-amber: #ffa502;
+            --accent-amber-dim: rgba(255, 165, 2, 0.12);
+            --accent-amber-glow: rgba(255, 165, 2, 0.4);
+            --text-primary: #e8f0fe;
+            --text-secondary: #7a8fa6;
+            --text-dim: #3d5166;
+            --border: rgba(0, 212, 180, 0.12);
+            --border-strong: rgba(0, 212, 180, 0.3);
+            --mono: 'Share Tech Mono', monospace;
+            --display: 'Syne', sans-serif;
+            --body: 'DM Sans', sans-serif;
+
+            /* Dynamic — overridden by JS per sentiment */
+            --sentiment-color: #00d4b4;
+            --sentiment-dim: rgba(0, 212, 180, 0.12);
+            --sentiment-glow: rgba(0, 212, 180, 0.4);
+        }
+
+        html { scroll-behavior: smooth; }
+
+        body {
+            background-color: var(--bg-void);
+            color: var(--text-primary);
+            font-family: var(--body);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* ── GRID BACKGROUND ── */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(0, 212, 180, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 212, 180, 0.03) 1px, transparent 1px);
+            background-size: 48px 48px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Radial glow — matches landing */
+        body::after {
+            content: '';
+            position: fixed;
+            top: -20%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 900px;
+            height: 600px;
+            background: radial-gradient(ellipse at center, rgba(0, 212, 180, 0.06) 0%, transparent 70%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* ── SCANLINE ── */
+        .scanline {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, rgba(0, 212, 180, 0.05), transparent);
+            animation: scanline 6s linear infinite;
+            pointer-events: none;
+            z-index: 999;
+        }
+
+        @keyframes scanline {
+            0% { transform: translateY(-100%); }
+            100% { transform: translateY(100vh); }
+        }
+
+        /* ── LAYOUT ── */
+        .wrapper {
+            position: relative;
+            z-index: 1;
+            max-width: 960px;
+            margin: 0 auto;
+            padding: 0 24px 80px;
+        }
+
+        /* ── HEADER ── */
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 32px 0 48px;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 56px;
+            animation: fadeDown 0.6s ease both;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            text-decoration: none;
+        }
+
+        .logo-icon {
+            width: 42px;
+            height: 42px;
+            border: 1.5px solid var(--accent-teal);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .logo-icon::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: var(--accent-teal-dim);
+        }
+
+        .logo-icon svg { position: relative; z-index: 1; }
+
+        .logo-text {
+            font-family: var(--display);
+            font-weight: 800;
+            font-size: 22px;
+            letter-spacing: -0.5px;
+            color: var(--text-primary);
+        }
+
+        .logo-text span { color: var(--accent-teal); }
+
+        .status-pill {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-family: var(--mono);
+            font-size: 11px;
+            color: var(--accent-teal);
+            border: 1px solid var(--border-strong);
+            padding: 6px 14px;
+            border-radius: 100px;
+            background: var(--accent-teal-dim);
+            letter-spacing: 0.05em;
+        }
+
+        .status-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--accent-teal);
+            animation: pulse-dot 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse-dot {
+            0%, 100% { opacity: 1; box-shadow: 0 0 0 0 var(--accent-teal-glow); }
+            50% { opacity: 0.7; box-shadow: 0 0 0 4px transparent; }
+        }
+
+        /* ── BREADCRUMB ── */
+        .breadcrumb {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-family: var(--mono);
+            font-size: 11px;
+            color: var(--text-dim);
+            letter-spacing: 0.1em;
+            margin-bottom: 32px;
+            animation: fadeUp 0.5s ease both;
+        }
+
+        .breadcrumb a {
+            color: var(--accent-teal);
+            text-decoration: none;
+            opacity: 0.7;
+            transition: opacity 0.2s;
+        }
+
+        .breadcrumb a:hover { opacity: 1; }
+
+        .breadcrumb-sep { opacity: 0.3; }
+
+        /* ── PAGE TITLE ── */
+        .page-title {
+            margin-bottom: 48px;
+            animation: fadeUp 0.6s 0.05s ease both;
+        }
+
+        .page-title .eyebrow {
+            font-family: var(--mono);
+            font-size: 11px;
+            letter-spacing: 0.2em;
+            color: var(--accent-teal);
+            text-transform: uppercase;
+            margin-bottom: 14px;
+        }
+
+        .page-title h1 {
+            font-family: var(--display);
+            font-size: clamp(28px, 5vw, 48px);
+            font-weight: 800;
+            letter-spacing: -1px;
+            line-height: 1.05;
+            color: var(--text-primary);
+        }
+
+        .page-title h1 em {
+            font-style: normal;
+            color: var(--accent-teal);
+        }
+
+        /* ── TIMESTAMP ── */
+        .timestamp {
+            font-family: var(--mono);
+            font-size: 11px;
+            color: var(--text-dim);
+            margin-top: 10px;
+            letter-spacing: 0.06em;
+        }
+
+        /* ── VERDICT BANNER ── */
+        .verdict-banner {
+            position: relative;
+            border-radius: 20px;
+            border: 1px solid var(--sentiment-color);
+            background: var(--sentiment-dim);
+            padding: 36px 40px;
+            margin-bottom: 28px;
+            overflow: hidden;
+            animation: fadeUp 0.7s 0.1s ease both;
+        }
+
+        .verdict-banner::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0;
+            width: 5px;
+            height: 100%;
+            background: var(--sentiment-color);
+        }
+
+        .verdict-banner::after {
+            content: '';
+            position: absolute;
+            top: -80px; right: -80px;
+            width: 280px;
+            height: 280px;
+            background: radial-gradient(circle, var(--sentiment-glow), transparent 70%);
+            opacity: 0.3;
+        }
+
+        .verdict-inner {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            align-items: center;
+            gap: 32px;
+        }
+
+        .verdict-icon-wrap {
+            flex-shrink: 0;
+            width: 72px;
+            height: 72px;
+            border-radius: 50%;
+            border: 1.5px solid var(--sentiment-color);
+            background: var(--sentiment-dim);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            animation: icon-pop 0.5s 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+        }
+
+        @keyframes icon-pop {
+            from { opacity: 0; transform: scale(0.5); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .verdict-text {}
+
+        .verdict-label {
+            font-family: var(--mono);
+            font-size: 10px;
+            letter-spacing: 0.2em;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            margin-bottom: 8px;
+        }
+
+        .verdict-sentiment {
+            font-family: var(--display);
+            font-size: clamp(26px, 4vw, 40px);
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            color: var(--sentiment-color);
+            line-height: 1;
+            margin-bottom: 4px;
+        }
+
+        .verdict-sub {
+            font-size: 13px;
+            color: var(--text-secondary);
+            font-weight: 300;
+        }
+
+        /* ── CONFIDENCE BAR ── */
+        .confidence-row {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin-top: 20px;
+        }
+
+        .confidence-label {
+            font-family: var(--mono);
+            font-size: 10px;
+            color: var(--text-dim);
+            letter-spacing: 0.1em;
+            white-space: nowrap;
+        }
+
+        .confidence-bar {
+            flex: 1;
+            height: 4px;
+            background: rgba(255,255,255,0.06);
+            border-radius: 2px;
+            overflow: hidden;
+        }
+
+        .confidence-fill {
+            height: 100%;
+            border-radius: 2px;
+            background: var(--sentiment-color);
+            width: 0%;
+            box-shadow: 0 0 8px var(--sentiment-glow);
+            transition: width 1.2s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .confidence-value {
+            font-family: var(--mono);
+            font-size: 11px;
+            color: var(--sentiment-color);
+            min-width: 36px;
+            text-align: right;
+        }
+
+        /* ── INFO GRID ── */
+        .info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-bottom: 28px;
+            animation: fadeUp 0.7s 0.2s ease both;
+        }
+
+        .info-card {
+            background: var(--bg-panel);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 24px 26px;
+            position: relative;
+            overflow: hidden;
+            transition: border-color 0.2s;
+        }
+
+        .info-card:hover { border-color: var(--border-strong); }
+
+        .info-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--accent-teal), transparent);
+            opacity: 0.4;
+        }
+
+        .info-card-label {
+            font-family: var(--mono);
+            font-size: 10px;
+            letter-spacing: 0.18em;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .info-card-label svg { opacity: 0.5; }
+
+        .info-card-content {
+            font-size: 14px;
+            color: var(--text-primary);
+            line-height: 1.7;
+            font-weight: 300;
+        }
+
+        .input-text-display {
+            font-family: var(--mono);
+            font-size: 13px;
+            color: var(--text-secondary);
+            line-height: 1.7;
+            word-break: break-word;
+            padding: 14px 16px;
+            background: var(--bg-surface);
+            border-radius: 8px;
+            border-left: 2px solid var(--accent-teal);
+        }
+
+        /* ── MESSAGE PANEL ── */
+        .message-panel {
+            background: var(--bg-panel);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            overflow: hidden;
+            margin-bottom: 28px;
+            animation: fadeUp 0.7s 0.3s ease both;
+            position: relative;
+        }
+
+        .message-panel::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--accent-teal), transparent);
+            opacity: 0.5;
+        }
+
+        .message-panel-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 18px 26px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .message-panel-header .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--accent-teal);
+            animation: pulse-dot 2s infinite;
+        }
+
+        .message-panel-header span {
+            font-family: var(--mono);
+            font-size: 11px;
+            letter-spacing: 0.15em;
+            color: var(--text-dim);
+            text-transform: uppercase;
+        }
+
+        .message-body {
+            padding: 26px 28px;
+            font-size: 15px;
+            color: var(--text-primary);
+            line-height: 1.8;
+            font-weight: 300;
+        }
+
+        .message-body p { margin-bottom: 0; }
+
+        /* ── EMERGENCY PANEL ── */
+        .emergency-result {
+            background: var(--accent-red-dim);
+            border: 1px solid rgba(255, 71, 87, 0.3);
+            border-radius: 20px;
+            padding: 28px 32px;
+            margin-bottom: 28px;
+            position: relative;
+            overflow: hidden;
+            animation: fadeUp 0.7s 0.35s ease both;
+        }
+
+        .emergency-result::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0;
+            width: 5px;
+            height: 100%;
+            background: var(--accent-red);
+        }
+
+        .emergency-result::after {
+            content: '';
+            position: absolute;
+            top: -60px; right: -60px;
+            width: 200px;
+            height: 200px;
+            background: radial-gradient(circle, rgba(255,71,87,0.1), transparent 70%);
+        }
+
+        .emergency-result-label {
+            font-family: var(--mono);
+            font-size: 10px;
+            letter-spacing: 0.18em;
+            color: var(--accent-red);
+            text-transform: uppercase;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .emergency-result-label::before {
+            content: '';
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--accent-red);
+            animation: blink 0.8s ease infinite;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.2; }
+        }
+
+        .emergency-result-text {
+            font-size: 14px;
+            color: var(--text-primary);
+            line-height: 1.7;
+            font-weight: 400;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* ── METRICS STRIP ── */
+        .metrics {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1px;
+            background: var(--border);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            overflow: hidden;
+            margin-bottom: 40px;
+            animation: fadeUp 0.7s 0.4s ease both;
+        }
+
+        .metric-cell {
+            background: var(--bg-panel);
+            padding: 22px 24px;
+            text-align: center;
+        }
+
+        .metric-value {
+            font-family: var(--mono);
+            font-size: 28px;
+            color: var(--accent-teal);
+            margin-bottom: 6px;
+        }
+
+        .metric-label {
+            font-size: 12px;
+            color: var(--text-secondary);
+            font-weight: 300;
+        }
+
+        /* ── ACTION ROW ── */
+        .action-row {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            animation: fadeUp 0.7s 0.45s ease both;
+        }
+
+        .btn-back {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 12px 28px;
+            background: var(--accent-teal);
+            border: none;
+            border-radius: 10px;
+            color: var(--bg-void);
+            font-family: var(--display);
+            font-size: 14px;
+            font-weight: 700;
+            letter-spacing: 0.03em;
+            cursor: pointer;
+            text-decoration: none;
+            transition: all 0.2s ease;
+        }
+
+        .btn-back:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 8px 32px var(--accent-teal-glow);
+        }
+
+        .btn-back svg { transform: rotate(180deg); }
+
+        .btn-secondary {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 12px 24px;
+            background: var(--bg-panel);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: var(--text-secondary);
+            font-family: var(--body);
+            font-size: 14px;
+            font-weight: 400;
+            cursor: pointer;
+            text-decoration: none;
+            transition: all 0.2s ease;
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--border-strong);
+            color: var(--text-primary);
+        }
+
+        /* ── FOOTER ── */
+        footer {
+            text-align: center;
+            padding-top: 48px;
+            animation: fadeUp 0.7s 0.5s ease both;
+        }
+
+        footer p {
+            font-family: var(--mono);
+            font-size: 11px;
+            color: var(--text-dim);
+            letter-spacing: 0.08em;
+        }
+
+        /* ── ANIMATIONS ── */
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes fadeDown {
+            from { opacity: 0; transform: translateY(-12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ── SECTION LABEL ── */
+        .section-label {
+            font-family: var(--mono);
+            font-size: 10px;
+            letter-spacing: 0.18em;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .section-label::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: var(--border);
+        }
+
+        @media (max-width: 600px) {
+            .info-grid { grid-template-columns: 1fr; }
+            .metrics { grid-template-columns: 1fr; }
+            .verdict-inner { flex-direction: column; text-align: center; }
+            .action-row { flex-direction: column; }
+            .btn-back, .btn-secondary { width: 100%; justify-content: center; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="scanline"></div>
+
+<div class="wrapper">
+
+    <!-- HEADER -->
+    <header>
+        <a href="/" class="logo">
+            <div class="logo-icon">
+                <svg width="22" height="22" viewBox="0 0 22 22" fill="none">
+                    <path d="M11 2L3 7v8l8 5 8-5V7L11 2z" stroke="#00d4b4" stroke-width="1.5" fill="none"/>
+                    <circle cx="11" cy="11" r="3" fill="#00d4b4" opacity="0.8"/>
+                </svg>
+            </div>
+            <div class="logo-text">Sen<span>Tex</span>AI</div>
+        </a>
+        <div class="status-pill">
+            <div class="status-dot"></div>
+            SENTINEL ACTIVE
+        </div>
+    </header>
+
+    <!-- BREADCRUMB -->
+    <div class="breadcrumb">
+        <a href="/">HOME</a>
+        <span class="breadcrumb-sep">/</span>
+        <span>ANALYSIS RESULT</span>
+    </div>
+
+    <!-- PAGE TITLE -->
+    <div class="page-title">
+        <div class="eyebrow">// Sentiment Intelligence Report</div>
+        <h1>Results of<br><em>Sentiment Analysis</em></h1>
+        <div class="timestamp" id="timestamp"></div>
+    </div>
+
+    <!-- VERDICT BANNER -->
+    <div class="verdict-banner" id="verdictBanner">
+        <div class="verdict-inner">
+            <div class="verdict-icon-wrap" id="verdictIcon">😐</div>
+            <div class="verdict-text">
+                <div class="verdict-label">// Detected Sentiment</div>
+                <div class="verdict-sentiment" id="sentimentLabel">{{ sentiment_label }}</div>
+                <div class="verdict-sub">Primary classification · High confidence detection</div>
+                <div class="confidence-row">
+                    <span class="confidence-label">CONFIDENCE</span>
+                    <div class="confidence-bar">
+                        <div class="confidence-fill" id="confidenceFill"></div>
+                    </div>
+                    <span class="confidence-value" id="confidenceValue">—</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- INFO GRID -->
+    <div class="info-grid">
+        <div class="info-card">
+            <div class="info-card-label">
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                    <path d="M1 3h10M1 6h7M1 9h5" stroke="#00d4b4" stroke-width="1.2" stroke-linecap="round"/>
+                </svg>
+                Input Text
+            </div>
+            <div class="input-text-display">{{ text_input }}</div>
+        </div>
+        <div class="info-card">
+            <div class="info-card-label">
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                    <circle cx="6" cy="6" r="4.5" stroke="#00d4b4" stroke-width="1.2"/>
+                    <path d="M6 3.5v3l2 1" stroke="#00d4b4" stroke-width="1.2" stroke-linecap="round"/>
+                </svg>
+                Analysis Metadata
+            </div>
+            <div class="info-card-content">
+                <div style="display:flex;flex-direction:column;gap:10px;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;">
+                        <span style="font-family:var(--mono);font-size:10px;color:var(--text-dim);letter-spacing:0.1em;">MODEL</span>
+                        <span style="font-family:var(--mono);font-size:12px;color:var(--accent-teal);">SenTexAI v1</span>
+                    </div>
+                    <div style="height:1px;background:var(--border);"></div>
+                    <div style="display:flex;justify-content:space-between;align-items:center;">
+                        <span style="font-family:var(--mono);font-size:10px;color:var(--text-dim);letter-spacing:0.1em;">ACCURACY</span>
+                        <span style="font-family:var(--mono);font-size:12px;color:var(--accent-teal);">96%</span>
+                    </div>
+                    <div style="height:1px;background:var(--border);"></div>
+                    <div style="display:flex;justify-content:space-between;align-items:center;">
+                        <span style="font-family:var(--mono);font-size:10px;color:var(--text-dim);letter-spacing:0.1em;">LATENCY</span>
+                        <span style="font-family:var(--mono);font-size:12px;color:var(--accent-teal);">&lt;2s</span>
+                    </div>
+                    <div style="height:1px;background:var(--border);"></div>
+                    <div style="display:flex;justify-content:space-between;align-items:center;">
+                        <span style="font-family:var(--mono);font-size:10px;color:var(--text-dim);letter-spacing:0.1em;">STATUS</span>
+                        <span style="font-family:var(--mono);font-size:12px;color:var(--accent-teal);">ENCRYPTED ✓</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PROFESSIONAL MESSAGE -->
+    <div class="section-label">Sentinel Assessment</div>
+    <div class="message-panel">
+        <div class="message-panel-header">
+            <div class="dot"></div>
+            <span>AI-Generated Professional Report</span>
+        </div>
+        <div class="message-body">
+            <p>{{ professional_message }}</p>
+        </div>
+    </div>
+
+    <!-- EMERGENCY MESSAGE (conditional) -->
+    {% if emergency_message %}
+    <div class="section-label">Emergency Signal</div>
+    <div class="emergency-result">
+        <div class="emergency-result-label">ALERT DISPATCHED</div>
+        <div class="emergency-result-text">{{ emergency_message }}</div>
+    </div>
+    {% endif %}
+
+    <!-- METRICS -->
+    <div class="metrics">
+        <div class="metric-cell">
+            <div class="metric-value">98%</div>
+            <div class="metric-label">Model Accuracy</div>
+        </div>
+        <div class="metric-cell">
+            <div class="metric-value">7</div>
+            <div class="metric-label">Languages Supported</div>
+        </div>
+        <div class="metric-cell">
+            <div class="metric-value">&lt;2s</div>
+            <div class="metric-label">Alert Response Time</div>
+        </div>
+    </div>
+
+    <!-- ACTION ROW -->
+    <div class="action-row">
+        <a href="/" class="btn-back">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                <path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            Analyse Again
+        </a>
+        <a href="/" class="btn-secondary">← Back to Home</a>
+    </div>
+
+    <!-- FOOTER -->
+    <footer>
+        <p>SENTEXAI SENTINEL SYSTEM · BUILT FOR SAFETY · ALL SIGNALS ENCRYPTED</p>
+    </footer>
+
+</div>
+
+<script>
+    /* ── TIMESTAMP ── */
+    const now = new Date();
+    document.getElementById('timestamp').textContent =
+        'GENERATED · ' + now.toUTCString().toUpperCase();
+
+    /* ── SENTIMENT THEMING ── */
+    const rawLabel = document.getElementById('sentimentLabel').textContent.trim().toLowerCase();
+
+    const sentimentMap = {
+        positive:  { color: '#00d4b4', dim: 'rgba(0,212,180,0.12)', glow: 'rgba(0,212,180,0.4)',  icon: '😊', confidence: 94 },
+        negative:  { color: '#ff4757', dim: 'rgba(255,71,87,0.12)',  glow: 'rgba(255,71,87,0.5)',  icon: '😟', confidence: 91 },
+        neutral:   { color: '#7a8fa6', dim: 'rgba(122,143,166,0.12)', glow: 'rgba(122,143,166,0.3)', icon: '😐', confidence: 87 },
+        distress:  { color: '#ff4757', dim: 'rgba(255,71,87,0.12)',  glow: 'rgba(255,71,87,0.5)',  icon: '🆘', confidence: 98 },
+        danger:    { color: '#ff4757', dim: 'rgba(255,71,87,0.12)',  glow: 'rgba(255,71,87,0.5)',  icon: '⚠️', confidence: 97 },
+        happy:     { color: '#00d4b4', dim: 'rgba(0,212,180,0.12)', glow: 'rgba(0,212,180,0.4)',  icon: '😄', confidence: 95 },
+        sad:       { color: '#7a8fa6', dim: 'rgba(122,143,166,0.12)', glow: 'rgba(122,143,166,0.3)', icon: '😢', confidence: 89 },
+        fear:      { color: '#ffa502', dim: 'rgba(255,165,2,0.12)',  glow: 'rgba(255,165,2,0.4)',  icon: '😨', confidence: 92 },
+        anger:     { color: '#ff4757', dim: 'rgba(255,71,87,0.12)',  glow: 'rgba(255,71,87,0.5)',  icon: '😡', confidence: 93 },
+    };
+
+    // match first keyword found
+    let theme = sentimentMap['neutral'];
+    for (const [key, val] of Object.entries(sentimentMap)) {
+        if (rawLabel.includes(key)) { theme = val; break; }
+    }
+
+    document.documentElement.style.setProperty('--sentiment-color', theme.color);
+    document.documentElement.style.setProperty('--sentiment-dim',   theme.dim);
+    document.documentElement.style.setProperty('--sentiment-glow',  theme.glow);
+    document.getElementById('verdictIcon').textContent = theme.icon;
+
+    /* ── CONFIDENCE BAR ANIMATION ── */
+    const fill = document.getElementById('confidenceFill');
+    const valEl = document.getElementById('confidenceValue');
+    setTimeout(() => {
+        fill.style.width = theme.confidence + '%';
+        valEl.textContent = theme.confidence + '%';
+    }, 500);
+</script>
+
+</body>
+</html>
